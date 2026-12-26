@@ -6,7 +6,7 @@ class CheckTest < Minitest::Test
   include Helper
 
   def test_a_good_zone_has_no_mistakes
-    assert_empty ZoneFileCheck.check(zone_file("good.zone"))
+    %w[good.zone cpanel.zone].each { |name| assert_empty ZoneFileCheck.check(zone_file(name)) }
   end
 
   def test_each_mistake_of_a_bad_zone_on_its_line
@@ -14,6 +14,7 @@ class CheckTest < Minitest::Test
     expected = text.each_line.with_index(1).flat_map do |line, number|
       line[/; expect: ([a-z, -]+)$/, 1].to_s.split(", ").map { |code| [number, code] }
     end
+    assert_equal 23, expected.length
     found = ZoneFileCheck.check(text).map { |finding| [finding.line, finding.code] }
     assert_equal expected, found
   end

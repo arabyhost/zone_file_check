@@ -1,4 +1,5 @@
 --no-private
+--hide-api private
 --markup markdown
 --title "zone_file_check: the mistakes in a DNS zone file"
 --readme README.md
