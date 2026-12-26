@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "zone_file_check"
+
+origin = nil
+options = OptionParser.new do |o|
+  o.banner = <<~TEXT
+    Usage: zone_file_check [--origin NAME] FILE...
+
+    Names the mistakes in DNS zone files, one on each line: file:line: code: what to change.
+    A dash reads from standard input. Leaves with 0 when all is well, with 1 when there is a
+    mistake and with 2 when a file cannot be read.
+
+  TEXT
+  o.version = ZoneFileCheck::VERSION
+  o.on("--origin NAME", "the zone's name, for a file that does not say it") { |name| origin = name }
+end
+
+begin
+  files = options.parse(ARGV)
+rescue OptionParser::ParseError => e
+  warn e.message, options
+  exit 2
+end
+if files.empty?
+  warn options
+  exit 2
+end
+
+mistakes = files.sum do |file|
+  text = file == "-" ? $stdin.binmode.read : File.binread(file)
+  findings = ZoneFileCheck.check(text, origin: origin)
+  findings.each { |finding| puts "#{file}:#{finding.line}: #{finding.code}: #{finding.message}" }
+  findings.length
+rescue SystemCallError => e
+  warn "zone_file_check: #{e.message}"
+  exit 2
+end
+exit mistakes.zero? ? 0 : 1
